@@ -1,2 +1,2 @@
-Hello from Jenkins CI!
+Hello from Jenkins CI! pipeline
 Webhook test - Build automatically!
