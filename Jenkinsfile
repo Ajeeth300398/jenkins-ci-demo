@@ -6,45 +6,75 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                echo 'Source code has been checked out'
+                checkout scm
             }
         }
 
-        stage('Verify Application') {
+        stage('Terraform Version') {
+            steps {
+                sh 'terraform version'
+            }
+        }
+
+        stage('Terraform Init') {
+            steps {
+                withCredentials([
+                    [$class: 'AmazonWebServicesCredentialsBinding',
+                     credentialsId: 'AWS_Creds']
+                ]) {
+                    sh '''
+                        terraform init
+                    '''
+                }
+            }
+        }
+
+        stage('Terraform Validate') {
             steps {
                 sh '''
-                    echo "Current user:"
-                    whoami
-
-                    echo "Current directory:"
-                    pwd
-
-                    echo "Files:"
-                    ls -la
-
-                    echo "Application:"
-                    ls -la app
-
-                    echo "Content:"
-                    cat app/hello.txt
+                    terraform validate
                 '''
             }
         }
 
-        stage('Test') {
+        stage('Terraform Plan') {
             steps {
-                echo 'Running application tests'
+                withCredentials([
+                    [$class: 'AmazonWebServicesCredentialsBinding',
+                     credentialsId: 'AWS_Creds']
+                ]) {
+                    sh '''
+                        terraform plan -out=tfplan
+                    '''
+                }
+            }
+        }
+
+        stage('Terraform Apply') {
+            steps {
+                withCredentials([
+                    [$class: 'AmazonWebServicesCredentialsBinding',
+                     credentialsId: 'AWS_Creds']
+                ]) {
+                    sh '''
+                        terraform apply -auto-approve tfplan
+                    '''
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'Pipeline completed successfully'
+            echo 'Terraform deployment completed successfully.'
         }
 
         failure {
-            echo 'Pipeline failed'
+            echo 'Terraform deployment failed.'
+        }
+
+        always {
+            echo 'Terraform pipeline completed.'
         }
     }
 }
