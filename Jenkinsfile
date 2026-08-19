@@ -2,6 +2,11 @@ pipeline {
 
     agent any
 
+    environment {
+        TF_VERSION = '1.13.3'
+        PATH = "${WORKSPACE}:${env.PATH}"
+    }
+
     stages {
 
         stage('Checkout') {
@@ -10,9 +15,19 @@ pipeline {
             }
         }
 
-        stage('Install Terraform') {
+         stage('Install Terraform') {
             steps {
-                sh 'make install-terraform'
+                sh '''
+                    curl -fsSL \
+                    https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip \
+                    -o terraform.zip
+
+                    unzip -o terraform.zip
+
+                    chmod +x terraform
+
+                    terraform version
+                '''
             }
         }
 
