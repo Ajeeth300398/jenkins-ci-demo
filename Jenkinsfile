@@ -9,12 +9,6 @@ pipeline {
 
     stages {
 
-        stage('Checkout') {
-            steps {
-                checkout scm
-            }
-        }
-
          stage('Install Terraform') {
             steps {
                 sh '''
@@ -68,6 +62,13 @@ pipeline {
                         terraform plan -out=tfplan
                     '''
                 }
+            }
+        }
+
+        stage('Approval') {
+            steps {
+                input message: 'Terraform plan completed. Do you want to apply?', \
+                      ok: 'Apply Terraform'
             }
         }
 
