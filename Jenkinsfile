@@ -10,6 +10,12 @@ pipeline {
             }
         }
 
+        stage('Install Terraform') {
+            steps {
+                sh 'make install-terraform'
+            }
+        }
+
         stage('Terraform Version') {
             steps {
                 sh 'terraform version'
