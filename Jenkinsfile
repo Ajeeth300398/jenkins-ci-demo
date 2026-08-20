@@ -80,23 +80,30 @@ pipeline {
                 sh '''
                     echo "Creating Terraform artifact"
 
+                    mkdir -p /tmp/terraform-artifact
+
+                    cp -r . /tmp/terraform-artifact/
+
+                    rm -rf /tmp/terraform-artifact/.terraform
+                    rm -f /tmp/terraform-artifact/terraform.zip
+                    rm -f /tmp/terraform-artifact/terraform.tfstate
+                    rm -f /tmp/terraform-artifact/terraform.tfstate.backup
+                    rm -f /tmp/terraform-artifact/tfplan
+                    rm -f /tmp/terraform-artifact/terraform-package.tar.gz
+                    rm -f /tmp/terraform-artifact/terraform
+
                     tar -czf terraform-package.tar.gz \
-                        --exclude=.terraform \
-                        --exclude=terraform.zip \
-                        --exclude=terraform.tfstate \
-                        --exclude=terraform.tfstate.backup \
-                        --exclude=tfplan \
-                        .
+                        -C /tmp terraform-artifact
 
                     echo "Artifact created:"
                     ls -lh terraform-package.tar.gz
                 '''
 
                 archiveArtifacts artifacts: 'terraform-package.tar.gz',
-                                 fingerprint: true
+                                fingerprint: true
 
                 archiveArtifacts artifacts: 'tfplan',
-                                 fingerprint: true
+                                fingerprint: true
             }
         }
     }
