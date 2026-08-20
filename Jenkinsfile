@@ -28,18 +28,18 @@ pipeline {
             }
         }
 
-        stage('AWS Identity') {
-            steps {
-                withCredentials([
-                    [$class: 'AmazonWebServicesCredentialsBinding',
-                     credentialsId: 'AWS_Creds']
-                ]) {
-                    sh '''
-                        aws sts get-caller-identity
-                    '''
-                }
-            }
-        }
+        // stage('AWS Identity') {
+        //     steps {
+        //         withCredentials([
+        //             [$class: 'AmazonWebServicesCredentialsBinding',
+        //              credentialsId: 'AWS_Creds']
+        //         ]) {
+        //             sh '''
+        //                 aws sts get-caller-identity
+        //             '''
+        //         }
+        //     }
+        // }
 
         stage('Terraform Init') {
             steps {
