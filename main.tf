@@ -1,7 +1,7 @@
 terraform {
   backend "s3" {
     bucket = "jenkins-terraform-state-02"
-    key    = "terraform.tfstate"
+    key    = "terraform/terraform.tfstate"
     region = "us-east-1"
   }
 }
