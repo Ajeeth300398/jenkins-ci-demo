@@ -48,7 +48,7 @@ pipeline {
                      credentialsId: 'AWS_Creds']
                 ]) {
                     sh '''
-                        terraform init
+                        terraform init -reconfigure
                     '''
                 }
             }
