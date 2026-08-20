@@ -9,9 +9,11 @@ pipeline {
 
     stages {
 
-         stage('Install Terraform') {
+        stage('Install Terraform') {
             steps {
                 sh '''
+                    echo "Installing Terraform ${TF_VERSION}"
+
                     curl -fsSL \
                     https://releases.hashicorp.com/terraform/${TF_VERSION}/terraform_${TF_VERSION}_linux_amd64.zip \
                     -o terraform.zip
@@ -20,14 +22,22 @@ pipeline {
 
                     chmod +x terraform
 
-                    terraform version
+                    echo "Terraform installed:"
+                    ./terraform version
                 '''
             }
         }
 
-        stage('Terraform Version') {
+        stage('AWS Identity') {
             steps {
-                sh 'terraform version'
+                withCredentials([
+                    [$class: 'AmazonWebServicesCredentialsBinding',
+                     credentialsId: 'AWS_Creds']
+                ]) {
+                    sh '''
+                        aws sts get-caller-identity
+                    '''
+                }
             }
         }
 
@@ -65,38 +75,43 @@ pipeline {
             }
         }
 
-        stage('Approval') {
+        stage('Create Artifact') {
             steps {
-                input message: 'Terraform plan completed. Do you want to apply?', \
-                      ok: 'Apply Terraform'
-            }
-        }
+                sh '''
+                    echo "Creating Terraform artifact"
 
-        stage('Terraform Apply') {
-            steps {
-                withCredentials([
-                    [$class: 'AmazonWebServicesCredentialsBinding',
-                     credentialsId: 'AWS_Creds']
-                ]) {
-                    sh '''
-                        terraform apply -auto-approve tfplan
-                    '''
-                }
+                    tar -czf terraform-package.tar.gz \
+                        --exclude=.terraform \
+                        --exclude=terraform.zip \
+                        --exclude=terraform.tfstate \
+                        --exclude=terraform.tfstate.backup \
+                        --exclude=tfplan \
+                        .
+
+                    echo "Artifact created:"
+                    ls -lh terraform-package.tar.gz
+                '''
+
+                archiveArtifacts artifacts: 'terraform-package.tar.gz',
+                                 fingerprint: true
+
+                archiveArtifacts artifacts: 'tfplan',
+                                 fingerprint: true
             }
         }
     }
 
     post {
         success {
-            echo 'Terraform deployment completed successfully.'
+            echo 'Terraform Build completed successfully.'
         }
 
         failure {
-            echo 'Terraform deployment failed.'
+            echo 'Terraform Build failed.'
         }
 
         always {
-            echo 'Terraform pipeline completed.'
+            echo 'Terraform Build completed.'
         }
     }
 }
